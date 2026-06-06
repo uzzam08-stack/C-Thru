@@ -1044,7 +1044,7 @@
     function renderScalarCell(name, info) {
         const cell = document.createElement('div');
         cell.className = 'mem-cell';
-        const addr = fakeAddr();
+        const addr = fakeAddr(name);
         cell.innerHTML = `
             <div style="font-size:9px;color:var(--accent-blue-2);font-weight:700;text-transform:uppercase;letter-spacing:.06em">${escapeHtml(info.type)}</div>
             <div style="font-size:13px;font-weight:800;margin:5px 0 3px">${escapeHtml(name)}</div>
@@ -1091,7 +1091,7 @@
     function renderPointerCell(name, info) {
         const cell = document.createElement('div');
         cell.className = 'mem-cell mem-cell-ptr';
-        const addr = fakeAddr();
+        const addr = fakeAddr(name);
 
         let arrowBlock;
         if (info.isNull) {
@@ -1126,13 +1126,16 @@
         return cell;
     }
 
-    // Deterministic-ish fake stack address so the display doesn't flicker on every keystroke.
+    // Stable fake stack address cache — maps variable name to a fixed address
+    // so the display doesn't flicker on every keystroke.
     const _addrCache = new Map();
     let _addrCounter  = 0;
-    function fakeAddr() {
-        // Return a stable address — we just need a new one per cell render call.
+    function fakeAddr(name) {
+        if (_addrCache.has(name)) return _addrCache.get(name);
         const base = 0x7ffc0000 + (_addrCounter++ % 512) * 4;
-        return '0x' + base.toString(16).toUpperCase();
+        const addr = '0x' + base.toString(16).toUpperCase();
+        _addrCache.set(name, addr);
+        return addr;
     }
 
     async function runProject() {
@@ -1154,6 +1157,7 @@
         btn.disabled = true;
         setStatus('Running…');
         _addrCounter = 0; // reset fake addresses
+        _addrCache.clear();
 
         const loading = (el, msg) => {
             el.innerHTML = `<div class="screen-inner"><span class="info-line">${msg}</span></div>`;
@@ -1532,16 +1536,11 @@
                 range: new monaco.Range(lineNum, 1, lineNum, 1),
                 options: {
                     isWholeLine: true,
-                    className: '',   // use inline styles via afterContentClassName trick
-                    inlineClassName: '',
-                    // Use linesDecorationsClassName for gutter dot + overviewRulerColor
+                    className: 'sim-line-highlight',
                     linesDecorationsClassName: 'sim-gutter',
                     overviewRulerColor: 'rgba(16,185,129,.7)',
                     overviewRulerLane: 1,
-                    // Full-line background via the glyphMargin workaround
                     marginClassName: 'sim-margin',
-                    // Easiest cross-version approach: custom class on the whole line
-                    className: 'sim-line-highlight',
                 }
             }]);
             editor.revealLineInCenter(lineNum);
