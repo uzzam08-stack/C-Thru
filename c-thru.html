@@ -1282,7 +1282,8 @@
         catch { return []; }
     }
     function logBookSave(entries) {
-        localStorage.setItem(LB_KEY, JSON.stringify(entries.slice(0, 50)));
+        try { localStorage.setItem(LB_KEY, JSON.stringify(entries.slice(0, 50))); }
+        catch { /* storage full or private browsing — silently ignore */ }
     }
     function logBookAdd(errRaw, translation) {
         const entries = logBookLoad();
